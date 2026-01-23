@@ -1,0 +1,55 @@
+# ActivityWatch Pipeline Configuration
+# Default configuration - matches original eaw_simp.ts behavior
+
+# Start of day hour (events before this hour count as previous day)
+dayStartHour: 4
+
+steps:
+  # Filter out system/utility apps that aren't meaningful activity
+  filterApps:
+    enabled: true
+    excludedApps:
+      - Finder
+      - System Settings
+      - loginwindow
+      - App Store
+      - SecurityAgent
+      - Activity Monitor
+      - rundll32.exe
+      - OpenWith.exe
+      - splwow64.exe
+      - SearchHost.exe
+      - DeviceProperties.exe
+      - ApplicationFrameHost.exe
+      - cmd.exe
+
+  # Clean up window titles by removing app suffixes
+  cleanTitles:
+    enabled: true
+    rules:
+      - pattern: " - Google Chrome$"
+        replace: ""
+      - pattern: " — Firefox Developer Edition$"
+        replace: ""
+      - pattern: " - Visual Studio Code$"
+        replace: ""
+      # Telegram-specific: remove channel info
+      - pattern: " @ .+$"
+        replace: ""
+        app: Telegram
+
+  # Merge consecutive events from the same app
+  mergeEvents:
+    enabled: true
+    maxTitleLength: 150
+
+  # Filter out short events (noise/app switching)
+  filterNoise:
+    enabled: true
+    minDurationSeconds: 30
+
+  # Output format configuration
+  output:
+    format: plain # Options: markdown, json, plain
+    showSummary: true
+    showTimeline: true

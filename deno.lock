@@ -2,12 +2,21 @@
   "version": "5",
   "specifiers": {
     "jsr:@std/assert@1": "1.0.17",
+    "jsr:@std/cli@^1.0.18": "1.0.26",
     "jsr:@std/datetime@~0.225.7": "0.225.7",
-    "jsr:@std/internal@^1.0.12": "1.0.12"
+    "jsr:@std/internal@^1.0.12": "1.0.12",
+    "jsr:@std/yaml@^1.0.11": "1.0.11",
+    "jsr:@valibot/valibot@^1.2.0": "1.2.0"
   },
   "jsr": {
     "@std/assert@1.0.17": {
       "integrity": "df5ebfffe77c03b3fa1401e11c762cc8f603d51021c56c4d15a8c7ab45e90dbe",
+      "dependencies": [
+        "jsr:@std/internal"
+      ]
+    },
+    "@std/cli@1.0.26": {
+      "integrity": "53679a2b041406f15c3ff193986852595f3d11ba7b9d4b0c71a42589662e8fb5",
       "dependencies": [
         "jsr:@std/internal"
       ]
@@ -17,6 +26,12 @@
     },
     "@std/internal@1.0.12": {
       "integrity": "972a634fd5bc34b242024402972cd5143eac68d8dffaca5eaa4dba30ce17b027"
+    },
+    "@std/yaml@1.0.11": {
+      "integrity": "bd139ce77f2d06cbed3713c8b26d301d2a2e12ecc7986130a268107e212143ee"
+    },
+    "@valibot/valibot@1.2.0": {
+      "integrity": "61c118a4d027ed55912caf381c78f0a178f335f46ad0c4bcb136498dc1ef2285"
     }
   },
   "remote": {
@@ -33,7 +48,10 @@
   "workspace": {
     "dependencies": [
       "jsr:@std/assert@1",
-      "jsr:@std/datetime@~0.225.7"
+      "jsr:@std/cli@^1.0.18",
+      "jsr:@std/datetime@~0.225.7",
+      "jsr:@std/yaml@^1.0.11",
+      "jsr:@valibot/valibot@^1.2.0"
     ]
   }
 }
