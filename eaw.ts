@@ -52,10 +52,16 @@ async function main() {
     const devices = windowBuckets.map(id => id.replace("aw-watcher-window_", ""))
         .filter(suffix => bucketIds.includes(`aw-watcher-afk_${suffix}`));
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const start = today.toISOString();
-    const end = new Date().toISOString();
+    const DAY_START_HOUR = 4; // 凌晨4点前都算作前一天
+    const now = new Date();
+    const startOfReport = new Date(now);
+    if (now.getHours() < DAY_START_HOUR) {
+        startOfReport.setDate(startOfReport.getDate() - 1);
+    }
+    startOfReport.setHours(DAY_START_HOUR, 0, 0, 0);
+
+    const start = startOfReport.toISOString();
+    const end = now.toISOString();
     const timeperiod = `${start}/${end}`;
 
     console.error(`Fetching data for ${timeperiod} from devices: ${devices.join(", ")}...`);
@@ -117,7 +123,7 @@ async function main() {
     }
 
     // Generate Markdown
-    let output = `# Activity Report (${format(today, "yyyy-MM-dd")})\n\n`;
+    let output = `# Activity Report (${format(startOfReport, "yyyy-MM-dd")})\n\n`;
 
     output += `## Summary by App\n\n`;
     const sortedApps = Object.entries(appSummary).sort((a, b) => b[1] - a[1]);
