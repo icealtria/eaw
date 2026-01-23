@@ -1,0 +1,10 @@
+{
+  "tasks": {
+    "dev": "deno run --watch export_aw.ts",
+    "build": "deno bundle --minify export_aw.ts -o awe.js"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@1",
+    "@std/datetime": "jsr:@std/datetime@^0.225.7"
+  }
+}
