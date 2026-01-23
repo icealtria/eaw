@@ -87,12 +87,12 @@ async function findConfigFile(configPath: string): Promise<string | null> {
         ? configPath
         : `${configPath}.yaml`;
 
-    // Search paths in order: absolute path, global config, local config
+    // Search paths in order: absolute path, local config, global config
     const searchPaths = configPath.startsWith("/")
         ? [configPath]
         : [
-            `${globalConfigDir}/${filename}`,
             `configs/${filename}`,
+            `${globalConfigDir}/${filename}`,
         ];
 
     for (const path of searchPaths) {
@@ -107,28 +107,30 @@ async function findConfigFile(configPath: string): Promise<string | null> {
 }
 
 export async function loadConfig(configPath?: string): Promise<PipelineConfig> {
-    if (!configPath) {
-        return DEFAULT_CONFIG;
-    }
+    const homeDir = Deno.env.get("HOME") || Deno.env.get("USERPROFILE") || "";
+    const globalDefault = `${homeDir}/.config/eaw/default.yaml`;
 
-    const fullPath = await findConfigFile(configPath);
-
-    if (!fullPath) {
-        console.error(`Config file not found: ${configPath}, using defaults`);
-        console.error(`Searched: ~/.config/eaw/${configPath}.yaml, configs/${configPath}.yaml`);
-        return DEFAULT_CONFIG;
-    }
-
-    try {
-        const content = await Deno.readTextFile(fullPath);
-        const parsed = parseYaml(content) as Partial<PipelineConfig>;
-        console.error(`Using config: ${fullPath}`);
-        return deepMerge(DEFAULT_CONFIG as unknown as Record<string, unknown>, parsed as unknown as Record<string, unknown>) as unknown as PipelineConfig;
-    } catch (e) {
-        if (e instanceof Deno.errors.NotFound) {
-            console.error(`Config file not found: ${fullPath}, using defaults`);
-            return DEFAULT_CONFIG;
+    // If config specified, search for it
+    if (configPath) {
+        const fullPath = await findConfigFile(configPath);
+        if (fullPath) {
+            const content = await Deno.readTextFile(fullPath);
+            const parsed = parseYaml(content) as Partial<PipelineConfig>;
+            console.error(`Using config: ${fullPath}`);
+            return deepMerge(DEFAULT_CONFIG as unknown as Record<string, unknown>, parsed as unknown as Record<string, unknown>) as unknown as PipelineConfig;
         }
-        throw e;
+        console.error(`Config file not found: ${configPath}`);
+    }
+
+    // No config specified or not found, try global default
+    try {
+        const content = await Deno.readTextFile(globalDefault);
+        const parsed = parseYaml(content) as Partial<PipelineConfig>;
+        console.error(`Using config: ${globalDefault}`);
+        return deepMerge(DEFAULT_CONFIG as unknown as Record<string, unknown>, parsed as unknown as Record<string, unknown>) as unknown as PipelineConfig;
+    } catch {
+        // Global default not found, use built-in defaults
+        console.error("Using built-in defaults");
+        return DEFAULT_CONFIG;
     }
 }
