@@ -13,14 +13,15 @@ import { runPipeline } from "./pipeline.ts";
 
 async function main() {
     const args = parseArgs(Deno.args, {
-        string: ["c", "config"],
-        alias: { c: "config" },
+        string: ["c", "config", "d", "date"],
+        alias: { c: "config", d: "date" },
     });
 
-    const configPath = args.config || args.c;
+    const configPath = args.config;
+    const dateStr = args.date;
     const config = await loadConfig(configPath);
 
-    await runPipeline(config);
+    await runPipeline(config, dateStr);
 }
 
 if (import.meta.main) {
