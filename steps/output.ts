@@ -24,7 +24,8 @@ function generateMarkdown(ctx: PipelineContext): string {
         return "No activity recorded for today yet.";
     }
 
-    let output = `# Activity Report (${format(ctx.startOfReport, "yyyy-MM-dd")})\n\n`;
+    const dayOfWeek = ctx.startOfReport.toLocaleDateString('en-US', { weekday: 'long' });
+    let output = `# Activity Report (${format(ctx.startOfReport, "yyyy-MM-dd")}) ${dayOfWeek}\n\n`;
 
     if (showSummary) {
         // Summarize by App
@@ -75,7 +76,8 @@ function generateJson(ctx: PipelineContext): string {
 function generatePlain(ctx: PipelineContext): string {
     const { showSummary, showTimeline } = ctx.config.steps.output;
     const events = ctx.events;
-    let output = `Activity Report - ${format(ctx.startOfReport, "yyyy-MM-dd")}\n\n`;
+    const dayOfWeek = ctx.startOfReport.toLocaleDateString('en-US', { weekday: 'long' });
+    let output = `Activity Report - ${format(ctx.startOfReport, "yyyy-MM-dd")} ${dayOfWeek}\n\n`;
 
     if (showSummary) {
         const appSummary: Record<string, number> = {};
