@@ -3,6 +3,7 @@
  */
 
 import { callGeminiAPI } from "../gemini.ts";
+import { resolveSecret } from "../secrets.ts";
 import type { PipelineContext } from "../types.ts";
 
 export async function summarizeWithGemini(ctx: PipelineContext): Promise<PipelineContext> {
@@ -12,9 +13,9 @@ export async function summarizeWithGemini(ctx: PipelineContext): Promise<Pipelin
         return ctx;
     }
 
-    const apiKey = Deno.env.get(apiKeyEnv);
+    const apiKey = await resolveSecret(apiKeyEnv);
     if (!apiKey) {
-        console.error(`Gemini API key not found in environment variable: ${apiKeyEnv}`);
+        console.error(`Gemini API key not found via: ${apiKeyEnv}`);
         return ctx;
     }
 

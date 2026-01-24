@@ -4,6 +4,7 @@
 
 import { Octokit } from "octokit";
 import { format } from "@std/datetime";
+import { resolveSecret } from "../secrets.ts";
 import type { PipelineContext } from "../types.ts";
 
 export async function uploadToGitHub(ctx: PipelineContext): Promise<PipelineContext> {
@@ -19,9 +20,9 @@ export async function uploadToGitHub(ctx: PipelineContext): Promise<PipelineCont
         return ctx;
     }
 
-    const token = Deno.env.get(tokenEnv);
+    const token = await resolveSecret(tokenEnv);
     if (!token) {
-        console.error(`GitHub token not found in environment variable: ${tokenEnv}`);
+        console.error(`GitHub token not found via: ${tokenEnv}`);
         return ctx;
     }
 
