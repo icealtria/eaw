@@ -7,7 +7,7 @@ import { format } from "@std/datetime";
 import type { PipelineContext } from "../types.ts";
 
 export async function uploadToGitHub(ctx: PipelineContext): Promise<PipelineContext> {
-    const { enabled, owner, repo, path, tokenEnv } = ctx.config.steps.github;
+    const { enabled, owner, repo, path, tokenEnv, branch, base, createPR } = ctx.config.steps.github;
 
     if (!enabled) {
         return ctx;
@@ -30,9 +30,32 @@ export async function uploadToGitHub(ctx: PipelineContext): Promise<PipelineCont
     const fileName = `${dateStr}.md`;
     const fullPath = path ? `${path}/${fileName}` : fileName;
 
-    console.error(`Uploading report to GitHub: ${owner}/${repo}/${fullPath}...`);
+    // Support {date} placeholder in branch name
+    const resolvedBranch = branch ? branch.replace("{date}", dateStr) : undefined;
+
+    console.error(`Uploading report to GitHub: ${owner}/${repo}/${fullPath} (branch: ${resolvedBranch || 'default'})...`);
 
     try {
+        // Ensure branch exists if specified
+        if (resolvedBranch && resolvedBranch !== base) {
+            try {
+                await octokit.rest.repos.getBranch({ owner, repo, branch: resolvedBranch });
+            } catch {
+                console.error(`Branch ${resolvedBranch} not found, creating from ${base || 'main'}...`);
+                const { data: ref } = await octokit.rest.git.getRef({
+                    owner,
+                    repo,
+                    ref: `heads/${base || 'main'}`,
+                });
+                await octokit.rest.git.createRef({
+                    owner,
+                    repo,
+                    ref: `refs/heads/${resolvedBranch}`,
+                    sha: ref.object.sha,
+                });
+            }
+        }
+
         // Try to get existing file to get its SHA (for update)
         let sha: string | undefined;
         try {
@@ -40,6 +63,7 @@ export async function uploadToGitHub(ctx: PipelineContext): Promise<PipelineCont
                 owner,
                 repo,
                 path: fullPath,
+                ref: resolvedBranch || undefined,
             });
             if (!Array.isArray(data)) {
                 sha = data.sha;
@@ -55,9 +79,33 @@ export async function uploadToGitHub(ctx: PipelineContext): Promise<PipelineCont
             message: `chore: add activity report for ${dateStr}`,
             content: btoa(unescape(encodeURIComponent(content))), // Handle UTF-8
             sha,
+            branch: resolvedBranch || undefined,
         });
 
         console.error(`Successfully uploaded report to GitHub.`);
+
+        // Create PR if requested
+        if (createPR && resolvedBranch && base && resolvedBranch !== base) {
+            const { data: prs } = await octokit.rest.pulls.list({
+                owner,
+                repo,
+                head: `${owner}:${resolvedBranch}`,
+                base: base,
+                state: "open",
+            });
+
+            if (prs.length === 0) {
+                await octokit.rest.pulls.create({
+                    owner,
+                    repo,
+                    title: `Activity Report: ${dateStr}`,
+                    head: resolvedBranch,
+                    base: base,
+                    body: `Auto-generated activity report for ${dateStr}`,
+                });
+                console.error(`Pull Request created for branch ${resolvedBranch}.`);
+            }
+        }
     } catch (e) {
         console.error(`Failed to upload to GitHub:`, e);
     }

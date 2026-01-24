@@ -81,6 +81,9 @@ export interface PipelineConfig {
             repo: string;
             path: string;
             tokenEnv: string;
+            branch?: string;
+            base?: string;
+            createPR?: boolean;
         };
     };
 }

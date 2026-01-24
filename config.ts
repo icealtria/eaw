@@ -62,6 +62,9 @@ const DEFAULT_CONFIG: PipelineConfig = {
             repo: "",
             path: "reports",
             tokenEnv: "GITHUB_TOKEN",
+            branch: "",
+            base: "main",
+            createPR: false,
         },
     },
 };

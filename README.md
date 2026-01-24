@@ -34,11 +34,14 @@ cp configs/default.yaml ~/.config/eaw/
 ## Usage
 
 ```bash
-# Run with default settings
+# Run with default settings (reports for today)
 eaw
 
 # Run with a specific configuration profile
 eaw -c custom
+
+# Run for a specific date
+eaw -d 2026-01-23
 
 # Export to a file
 eaw > report.md
@@ -97,17 +100,20 @@ steps:
   # Gemini AI summarization
   gemini:
     enabled: true
-    model: "gemini-3-flash-preview"
+    model: "gemini-2.0-flash-exp"
     apiKeyEnv: "GEMINI_API_KEY"
     systemPrompt: "Please summarize my daily activity logs..."
 
-  # GitHub upload
+  # GitHub upload with PR support
   github:
     enabled: true
     owner: "your-username"
     repo: "your-repo"
     path: "activity-reports"
     tokenEnv: "GITHUB_TOKEN"
+    branch: "activity-report-{date}" # {date} placeholder supported
+    base: "main" # Target branch for PR
+    createPR: true # Open a PR automatically
 ```
 
 ## Pipeline Steps
@@ -200,7 +206,9 @@ eaw/
     ├── clean-titles.ts
     ├── merge-events.ts
     ├── filter-noise.ts
-    └── output.ts
+    ├── output.ts
+    ├── gemini.ts
+    └── github.ts
 ```
 
 ## License
