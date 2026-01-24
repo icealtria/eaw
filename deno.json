@@ -11,6 +11,8 @@
     "@std/cli": "jsr:@std/cli@^1.0.18",
     "@std/datetime": "jsr:@std/datetime@^0.225.7",
     "@std/yaml": "jsr:@std/yaml@^1.0.11",
-    "@valibot/valibot": "jsr:@valibot/valibot@^1.2.0"
+    "@valibot/valibot": "jsr:@valibot/valibot@^1.2.0",
+    "octokit": "npm:octokit@^5.0.5",
+    "valibot": "npm:valibot@^1.2.0"
   }
 }

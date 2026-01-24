@@ -10,6 +10,8 @@ import { cleanTitles } from "./steps/clean-titles.ts";
 import { mergeEvents } from "./steps/merge-events.ts";
 import { filterNoise } from "./steps/filter-noise.ts";
 import { generateOutput } from "./steps/output.ts";
+import { summarizeWithGemini } from "./steps/gemini.ts";
+import { uploadToGitHub } from "./steps/github.ts";
 
 function calculateTimeperiod(dayStartHour: number, dateStr?: string): { timeperiod: string; startOfReport: Date } {
     const startOfReport = dateStr ? new Date(dateStr) : new Date();
@@ -68,5 +70,9 @@ export async function runPipeline(config: PipelineConfig, dateStr?: string): Pro
     ctx = cleanTitles(ctx);
     ctx = mergeEvents(ctx);
     ctx = filterNoise(ctx);
-    generateOutput(ctx);
+    ctx = generateOutput(ctx);
+
+    // AI and Upload steps
+    ctx = await summarizeWithGemini(ctx);
+    ctx = await uploadToGitHub(ctx);
 }

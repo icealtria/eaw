@@ -93,6 +93,21 @@ steps:
     format: plain # Options: markdown, json, plain
     showSummary: true
     showTimeline: true
+
+  # Gemini AI summarization
+  gemini:
+    enabled: true
+    model: "gemini-3-flash-preview"
+    apiKeyEnv: "GEMINI_API_KEY"
+    systemPrompt: "Please summarize my daily activity logs..."
+
+  # GitHub upload
+  github:
+    enabled: true
+    owner: "your-username"
+    repo: "your-repo"
+    path: "activity-reports"
+    tokenEnv: "GITHUB_TOKEN"
 ```
 
 ## Pipeline Steps
@@ -104,6 +119,9 @@ steps:
 5. MergeEvents: Combines consecutive events from the same application.
 6. FilterNoise: Filters out short events that represent switching or noise.
 7. GenerateOutput: Generates the final output in the requested format.
+8. SummarizeWithGemini: Sends the generated report to Gemini for AI
+   summarization.
+9. UploadToGitHub: Uploads the (AI) report to a specified GitHub repository.
 
 ## Output Formats
 

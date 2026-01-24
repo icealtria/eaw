@@ -123,5 +123,5 @@ export function generateOutput(ctx: PipelineContext): PipelineContext {
 
     console.log(output);
 
-    return ctx;
+    return { ...ctx, outputContent: output };
 }

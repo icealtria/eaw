@@ -21,6 +21,8 @@ export interface PipelineContext {
     timeperiod: string;
     startOfReport: Date;
     events: AWEvent[];
+    outputContent?: string;
+    aiContent?: string;
 }
 
 /**
@@ -64,6 +66,21 @@ export interface PipelineConfig {
             format: "markdown" | "json" | "plain";
             showSummary: boolean;
             showTimeline: boolean;
+        };
+
+        gemini: {
+            enabled: boolean;
+            model: string;
+            systemPrompt: string;
+            apiKeyEnv: string;
+        };
+
+        github: {
+            enabled: boolean;
+            owner: string;
+            repo: string;
+            path: string;
+            tokenEnv: string;
         };
     };
 }
