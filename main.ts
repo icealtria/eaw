@@ -12,18 +12,18 @@ import { loadConfig } from "./config.ts";
 import { runPipeline } from "./pipeline.ts";
 
 async function main() {
-    const args = parseArgs(Deno.args, {
-        string: ["c", "config", "d", "date"],
-        alias: { c: "config", d: "date" },
-    });
+  const args = parseArgs(Deno.args, {
+    string: ["c", "config", "d", "date"],
+    alias: { c: "config", d: "date" },
+  });
 
-    const configPath = args.config;
-    const dateStr = args.date;
-    const config = await loadConfig(configPath);
+  const configPath = args.config;
+  const dateStr = args.date;
+  const config = await loadConfig(configPath);
 
-    await runPipeline(config, dateStr);
+  await runPipeline(config, dateStr);
 }
 
 if (import.meta.main) {
-    main().catch(console.error);
+  main().catch(console.error);
 }
