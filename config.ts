@@ -4,6 +4,7 @@
 
 import { parse as parseYaml } from "@std/yaml";
 import type { PipelineConfig } from "./types.ts";
+import { logger } from "./utils/logger.ts";
 
 export const AW_BASE_URL = "http://127.0.0.1:5600/api/0";
 export const AW_WATCHER_WINDOW_PREFIX = "aw-watcher-window_";
@@ -136,27 +137,27 @@ export async function loadConfig(configPath?: string): Promise<PipelineConfig> {
     if (fullPath) {
       const content = await Deno.readTextFile(fullPath);
       const parsed = parseYaml(content) as Partial<PipelineConfig>;
-      console.error(`Using config: ${fullPath}`);
+      logger.info(`Using config: ${fullPath}`);
       return deepMerge(
         DEFAULT_CONFIG as unknown as Record<string, unknown>,
         parsed as unknown as Record<string, unknown>,
       ) as unknown as PipelineConfig;
     }
-    console.error(`Config file not found: ${configPath}`);
+    logger.error(`Config file not found: ${configPath}`);
   }
 
   // No config specified or not found, try global default
   try {
     const content = await Deno.readTextFile(globalDefault);
     const parsed = parseYaml(content) as Partial<PipelineConfig>;
-    console.error(`Using config: ${globalDefault}`);
+    logger.info(`Using config: ${globalDefault}`);
     return deepMerge(
       DEFAULT_CONFIG as unknown as Record<string, unknown>,
       parsed as unknown as Record<string, unknown>,
     ) as unknown as PipelineConfig;
   } catch {
     // Global default not found, use built-in defaults
-    console.error("Using built-in defaults");
+    logger.info("Using built-in defaults");
     return DEFAULT_CONFIG;
   }
 }

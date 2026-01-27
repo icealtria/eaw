@@ -4,11 +4,7 @@
     "jsr:@std/assert@^1.0.17": "1.0.17",
     "jsr:@std/cli@^1.0.26": "1.0.26",
     "jsr:@std/datetime@~0.225.7": "0.225.7",
-    "jsr:@std/fmt@^1.0.5": "1.0.9",
-    "jsr:@std/fs@^1.0.11": "1.0.22",
     "jsr:@std/internal@^1.0.12": "1.0.12",
-    "jsr:@std/io@~0.225.2": "0.225.2",
-    "jsr:@std/log@~0.224.14": "0.224.14",
     "jsr:@std/yaml@^1.0.11": "1.0.11",
     "jsr:@valibot/valibot@^1.2.0": "1.2.0",
     "npm:octokit@^5.0.5": "5.0.5_@octokit+core@7.0.6",
@@ -30,25 +26,8 @@
     "@std/datetime@0.225.7": {
       "integrity": "e62c6c454a0ecfc2918fe41e7a621e0f334a6f82605e98fd32eb1e6371999328"
     },
-    "@std/fmt@1.0.9": {
-      "integrity": "2487343e8899fb2be5d0e3d35013e54477ada198854e52dd05ed0422eddcabe0"
-    },
-    "@std/fs@1.0.22": {
-      "integrity": "de0f277a58a867147a8a01bc1b181d0dfa80bfddba8c9cf2bacd6747bcec9308"
-    },
     "@std/internal@1.0.12": {
       "integrity": "972a634fd5bc34b242024402972cd5143eac68d8dffaca5eaa4dba30ce17b027"
-    },
-    "@std/io@0.225.2": {
-      "integrity": "3c740cd4ee4c082e6cfc86458f47e2ab7cb353dc6234d5e9b1f91a2de5f4d6c7"
-    },
-    "@std/log@0.224.14": {
-      "integrity": "257f7adceee3b53bb2bc86c7242e7d1bc59729e57d4981c4a7e5b876c808f05e",
-      "dependencies": [
-        "jsr:@std/fmt",
-        "jsr:@std/fs",
-        "jsr:@std/io"
-      ]
     },
     "@std/yaml@1.0.11": {
       "integrity": "bd139ce77f2d06cbed3713c8b26d301d2a2e12ecc7986130a268107e212143ee"
@@ -307,7 +286,6 @@
       "jsr:@std/assert@^1.0.17",
       "jsr:@std/cli@^1.0.26",
       "jsr:@std/datetime@~0.225.7",
-      "jsr:@std/log@~0.224.14",
       "jsr:@std/yaml@^1.0.11",
       "jsr:@valibot/valibot@^1.2.0",
       "npm:octokit@^5.0.5",
