@@ -22,8 +22,12 @@ async function main() {
   const config = await loadConfig(configPath);
 
   await runPipeline(config, dateStr);
+  Deno.exit(0);
 }
 
 if (import.meta.main) {
-  main().catch(console.error);
+  main().catch((err) => {
+    console.error(err);
+    Deno.exit(1);
+  });
 }

@@ -25,33 +25,34 @@ export async function queryEvents(
 ): Promise<PipelineContext> {
   console.error(`Fetching data for ${ctx.timeperiod}...`);
 
-  let allEvents: AWEvent[] = [];
+  const results = await Promise.all(
+    ctx.devices.map(async (suffix) => {
+      const windowBucket = `aw-watcher-window_${suffix}`;
+      const afkBucket = `aw-watcher-afk_${suffix}`;
 
-  for (const suffix of ctx.devices) {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    const windowBucket = `aw-watcher-window_${suffix}`;
-    const afkBucket = `aw-watcher-afk_${suffix}`;
+      const query = [
+        `window_events = query_bucket("${windowBucket}");`,
+        `afk_events = query_bucket("${afkBucket}");`,
+        `active_events = filter_period_intersect(window_events, filter_keyvals(afk_events, "status", ["not-afk"]));`,
+        `RETURN = active_events;`,
+      ];
 
-    const query = [
-      `window_events = query_bucket("${windowBucket}");`,
-      `afk_events = query_bucket("${afkBucket}");`,
-      `active_events = filter_period_intersect(window_events, filter_keyvals(afk_events, "status", ["not-afk"]));`,
-      `RETURN = active_events;`,
-    ];
+      try {
+        const result = await queryAW(ctx.config.awBaseUrl, query, [
+          ctx.timeperiod,
+        ]);
+        return (result[0] || []).map((e: AWEvent) => ({
+          ...e,
+          device: suffix,
+        }));
+      } catch (e) {
+        console.error(`Error querying device ${suffix}:`, e);
+        return [];
+      }
+    }),
+  );
 
-    try {
-      const result = await queryAW(ctx.config.awBaseUrl, query, [
-        ctx.timeperiod,
-      ]);
-      const events = (result[0] || []).map((e: AWEvent) => ({
-        ...e,
-        device: suffix,
-      }));
-      allEvents = allEvents.concat(events);
-    } catch (e) {
-      console.error(`Error querying device ${suffix}:`, e);
-    }
-  }
+  const allEvents: AWEvent[] = results.flat();
 
   // Sort all events by timestamp
   allEvents.sort((a, b) =>
