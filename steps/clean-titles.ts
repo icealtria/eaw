@@ -3,6 +3,7 @@
  */
 
 import type { AWEvent, PipelineContext, TitleCleanRule } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 function cleanTitle(
   title: string,
@@ -21,7 +22,7 @@ function cleanTitle(
       const regex = new RegExp(rule.pattern, "g");
       result = result.replace(regex, rule.replace);
     } catch (e) {
-      console.error(`Invalid regex pattern: ${rule.pattern}`, e);
+      logger.error(`Invalid regex pattern: ${rule.pattern} (${e})`);
     }
   }
 
@@ -34,6 +35,8 @@ export function cleanTitles(ctx: PipelineContext): PipelineContext {
   if (!enabled) {
     return ctx;
   }
+
+  logger.info("Cleaning titles...");
 
   const cleaned: AWEvent[] = ctx.events.map((event) => ({
     ...event,

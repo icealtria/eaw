@@ -6,6 +6,7 @@ import { Octokit } from "octokit";
 import { format } from "@std/datetime";
 import { resolveSecret } from "../secrets.ts";
 import type { PipelineContext } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 export async function uploadToGitHub(
   ctx: PipelineContext,
@@ -19,13 +20,13 @@ export async function uploadToGitHub(
 
   const content = ctx.aiContent || ctx.outputContent;
   if (!content) {
-    console.error("No content to upload to GitHub");
+    logger.error("No content to upload to GitHub");
     return ctx;
   }
 
   const token = await resolveSecret(tokenEnv);
   if (!token) {
-    console.error(`GitHub token not found via: ${tokenEnv}`);
+    logger.error(`GitHub token not found via: ${tokenEnv}`);
     return ctx;
   }
 
@@ -42,7 +43,7 @@ export async function uploadToGitHub(
   // Support {date} placeholder in branch name
   const resolvedBranch = branch ? branch.replace("{date}", dateStr) : undefined;
 
-  console.error(
+  logger.info(
     `Uploading report to GitHub: ${owner}/${repo}/${fullPath} (branch: ${
       resolvedBranch || "default"
     })...`,
@@ -52,14 +53,14 @@ export async function uploadToGitHub(
     // Ensure branch exists if specified
     if (resolvedBranch && resolvedBranch !== base) {
       try {
-        console.error(`Checking if branch ${resolvedBranch} exists...`);
+        logger.info(`Checking if branch ${resolvedBranch} exists...`);
         await octokit.rest.repos.getBranch({
           owner,
           repo,
           branch: resolvedBranch,
         });
       } catch {
-        console.error(
+        logger.info(
           `Branch ${resolvedBranch} not found, creating from ${
             base || "main"
           }...`,
@@ -75,14 +76,14 @@ export async function uploadToGitHub(
           ref: `refs/heads/${resolvedBranch}`,
           sha: ref.object.sha,
         });
-        console.error(`Branch ${resolvedBranch} created.`);
+        logger.info(`Branch ${resolvedBranch} created.`);
       }
     }
 
     // Try to get existing file to get its SHA (for update)
     let sha: string | undefined;
     try {
-      console.error(`Checking for existing file: ${fullPath}...`);
+      logger.info(`Checking for existing file: ${fullPath}...`);
       const { data } = await octokit.rest.repos.getContent({
         owner,
         repo,
@@ -96,7 +97,7 @@ export async function uploadToGitHub(
       // File doesn't exist yet, which is fine
     }
 
-    console.error(`Creating or updating file contents...`);
+    logger.info(`Creating or updating file contents...`);
     await octokit.rest.repos.createOrUpdateFileContents({
       owner,
       repo,
@@ -107,11 +108,11 @@ export async function uploadToGitHub(
       branch: resolvedBranch || undefined,
     });
 
-    console.error(`Successfully uploaded report to GitHub.`);
+    logger.info(`Successfully uploaded report to GitHub.`);
 
     // Create PR if requested
     if (createPR && resolvedBranch && base && resolvedBranch !== base) {
-      console.error(
+      logger.info(
         `Checking for existing Pull Request for ${resolvedBranch}...`,
       );
       const { data: prs } = await octokit.rest.pulls.list({
@@ -123,7 +124,7 @@ export async function uploadToGitHub(
       });
 
       if (prs.length === 0) {
-        console.error(`Creating Pull Request...`);
+        logger.info(`Creating Pull Request...`);
         await octokit.rest.pulls.create({
           owner,
           repo,
@@ -132,13 +133,13 @@ export async function uploadToGitHub(
           base: base,
           body: `Auto-generated activity report for ${dateStr}`,
         });
-        console.error(`Pull Request created for branch ${resolvedBranch}.`);
+        logger.info(`Pull Request created for branch ${resolvedBranch}.`);
       } else {
-        console.error(`Pull Request already exists.`);
+        logger.info(`Pull Request already exists.`);
       }
     }
   } catch (e) {
-    console.error(`Failed to upload to GitHub:`, e);
+    logger.error(`Failed to upload to GitHub: ${e}`);
   }
 
   return ctx;

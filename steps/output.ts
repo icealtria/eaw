@@ -4,6 +4,7 @@
 
 import { format } from "@std/datetime";
 import type { PipelineContext } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -124,6 +125,7 @@ function generatePlain(ctx: PipelineContext): string {
 }
 
 export function generateOutput(ctx: PipelineContext): PipelineContext {
+  logger.info("Generating output...");
   const { format: outputFormat } = ctx.config.steps.output;
 
   let output: string;

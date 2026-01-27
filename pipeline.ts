@@ -34,10 +34,7 @@ export async function runPipeline(
   };
 
   // Run pipeline steps
-  logger.info("Fetching buckets...");
   ctx = await fetchBuckets(ctx);
-
-  logger.info("Querying events...");
   ctx = await queryEvents(ctx);
 
   if (ctx.events.length === 0) {
@@ -45,7 +42,6 @@ export async function runPipeline(
     return;
   }
 
-  logger.info("Filtering apps...");
   ctx = filterApps(ctx);
 
   if (ctx.events.length === 0) {
@@ -53,23 +49,13 @@ export async function runPipeline(
     return;
   }
 
-  logger.info("Cleaning titles...");
   ctx = cleanTitles(ctx);
-
-  logger.info("Merging events...");
   ctx = mergeEvents(ctx);
-
-  logger.info("Filtering noise...");
   ctx = filterNoise(ctx);
-
-  logger.info("Generating output...");
   ctx = generateOutput(ctx);
 
   // AI and Upload steps
-  logger.info("Summarizing with Gemini...");
   ctx = await summarizeWithGemini(ctx);
-
-  logger.info("Uploading to GitHub...");
   ctx = await uploadToGitHub(ctx);
 
   logger.info("Pipeline completed successfully.");

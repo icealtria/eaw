@@ -3,6 +3,7 @@
  */
 
 import type { AWEvent, PipelineContext } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 export function filterNoise(ctx: PipelineContext): PipelineContext {
   const { enabled, minDurationSeconds } = ctx.config.steps.filterNoise;
@@ -10,6 +11,8 @@ export function filterNoise(ctx: PipelineContext): PipelineContext {
   if (!enabled) {
     return ctx;
   }
+
+  logger.info("Filtering noise...");
 
   const filtered: AWEvent[] = [];
 
@@ -41,7 +44,7 @@ export function filterNoise(ctx: PipelineContext): PipelineContext {
     }
   }
 
-  console.error(
+  logger.info(
     `Filtered noise: ${ctx.events.length} -> ${filtered.length} events`,
   );
 

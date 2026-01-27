@@ -5,6 +5,7 @@
 import { callGeminiAPI } from "../gemini.ts";
 import { resolveSecret } from "../secrets.ts";
 import type { PipelineContext } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 export async function summarizeWithGemini(
   ctx: PipelineContext,
@@ -17,11 +18,11 @@ export async function summarizeWithGemini(
 
   const apiKey = await resolveSecret(apiKeyEnv);
   if (!apiKey) {
-    console.error(`Gemini API key not found via: ${apiKeyEnv}`);
+    logger.error(`Gemini API key not found via: ${apiKeyEnv}`);
     return ctx;
   }
 
-  console.error(`Summarizing report with Gemini (${model})...`);
+  logger.info(`Summarizing report with Gemini (${model})...`);
 
   try {
     const aiContent = await callGeminiAPI(apiKey, {
@@ -32,7 +33,7 @@ export async function summarizeWithGemini(
 
     return { ...ctx, aiContent };
   } catch (e) {
-    console.error(`Failed to summarize with Gemini:`, e);
+    logger.error(`Failed to summarize with Gemini: ${e}`);
     return ctx;
   }
 }

@@ -3,6 +3,7 @@
  */
 
 import type { PipelineContext } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 export function filterApps(ctx: PipelineContext): PipelineContext {
   const { enabled, excludedApps } = ctx.config.steps.filterApps;
@@ -11,9 +12,11 @@ export function filterApps(ctx: PipelineContext): PipelineContext {
     return ctx;
   }
 
+  logger.info("Filtering apps...");
+
   const filtered = ctx.events.filter((e) => !excludedApps.includes(e.data.app));
 
-  console.error(
+  logger.info(
     `Filtered apps: ${ctx.events.length} -> ${filtered.length} events`,
   );
 

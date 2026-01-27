@@ -3,6 +3,7 @@
  */
 
 import type { AWEvent, PipelineContext } from "../types.ts";
+import { logger } from "../utils/logger.ts";
 
 export function mergeEvents(ctx: PipelineContext): PipelineContext {
   const { enabled, maxTitleLength } = ctx.config.steps.mergeEvents;
@@ -10,6 +11,8 @@ export function mergeEvents(ctx: PipelineContext): PipelineContext {
   if (!enabled) {
     return ctx;
   }
+
+  logger.info("Merging events...");
 
   const merged: AWEvent[] = [];
 
@@ -36,7 +39,7 @@ export function mergeEvents(ctx: PipelineContext): PipelineContext {
     }
   }
 
-  console.error(`Merged events: ${ctx.events.length} -> ${merged.length}`);
+  logger.info(`Merged events: ${ctx.events.length} -> ${merged.length}`);
 
   return { ...ctx, events: merged };
 }
