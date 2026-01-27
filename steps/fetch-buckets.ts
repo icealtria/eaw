@@ -3,9 +3,11 @@
  */
 
 import type { PipelineContext } from "../types.ts";
+import { AW_WATCHER_AFK_PREFIX, AW_WATCHER_WINDOW_PREFIX } from "../config.ts";
+import { logger } from "../utils/logger.ts";
 
 interface BucketsResponse {
-  [key: string]: unknown;
+  [key: string]: { type: string; [key: string]: unknown };
 }
 
 async function getBuckets(awBaseUrl: string): Promise<BucketsResponse> {
@@ -22,13 +24,15 @@ export async function fetchBuckets(
 
   // Find all unique hostnames/suffixes that have both window and afk buckets
   const windowBuckets = bucketIds.filter((id) =>
-    id.startsWith("aw-watcher-window_")
+    id.startsWith(AW_WATCHER_WINDOW_PREFIX)
   );
   const devices = windowBuckets
-    .map((id) => id.replace("aw-watcher-window_", ""))
-    .filter((suffix) => bucketIds.includes(`aw-watcher-afk_${suffix}`));
+    .map((id) => id.replace(AW_WATCHER_WINDOW_PREFIX, ""))
+    .filter((suffix) =>
+      bucketIds.includes(`${AW_WATCHER_AFK_PREFIX}${suffix}`)
+    );
 
-  console.error(`Found devices: ${devices.join(", ")}`);
+  logger.info(`Found devices: ${devices.join(", ")}`);
 
   return { ...ctx, devices };
 }

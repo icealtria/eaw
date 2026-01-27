@@ -3,6 +3,8 @@
  */
 
 import type { AWEvent, PipelineContext } from "../types.ts";
+import { AW_WATCHER_AFK_PREFIX, AW_WATCHER_WINDOW_PREFIX } from "../config.ts";
+import { logger } from "../utils/logger.ts";
 
 async function queryAW(
   awBaseUrl: string,
@@ -23,12 +25,12 @@ async function queryAW(
 export async function queryEvents(
   ctx: PipelineContext,
 ): Promise<PipelineContext> {
-  console.error(`Fetching data for ${ctx.timeperiod}...`);
+  logger.info(`Fetching data for ${ctx.timeperiod}...`);
 
   const results = await Promise.all(
     ctx.devices.map(async (suffix) => {
-      const windowBucket = `aw-watcher-window_${suffix}`;
-      const afkBucket = `aw-watcher-afk_${suffix}`;
+      const windowBucket = `${AW_WATCHER_WINDOW_PREFIX}${suffix}`;
+      const afkBucket = `${AW_WATCHER_AFK_PREFIX}${suffix}`;
 
       const query = [
         `window_events = query_bucket("${windowBucket}");`,
@@ -46,7 +48,7 @@ export async function queryEvents(
           device: suffix,
         }));
       } catch (e) {
-        console.error(`Error querying device ${suffix}:`, e);
+        logger.error(`Error querying device ${suffix}: ${e}`);
         return [];
       }
     }),

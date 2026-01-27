@@ -6,6 +6,8 @@ import { parse as parseYaml } from "@std/yaml";
 import type { PipelineConfig } from "./types.ts";
 
 export const AW_BASE_URL = "http://127.0.0.1:5600/api/0";
+export const AW_WATCHER_WINDOW_PREFIX = "aw-watcher-window_";
+export const AW_WATCHER_AFK_PREFIX = "aw-watcher-afk_";
 
 const DEFAULT_CONFIG: PipelineConfig = {
   awBaseUrl: AW_BASE_URL,

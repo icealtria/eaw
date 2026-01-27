@@ -12,36 +12,8 @@ import { filterNoise } from "./steps/filter-noise.ts";
 import { generateOutput } from "./steps/output.ts";
 import { summarizeWithGemini } from "./steps/gemini.ts";
 import { uploadToGitHub } from "./steps/github.ts";
-
-function calculateTimeperiod(
-  dayStartHour: number,
-  dateStr?: string,
-): { timeperiod: string; startOfReport: Date } {
-  const startOfReport = dateStr ? new Date(dateStr) : new Date();
-
-  if (!dateStr) {
-    // Default behavior: report for "today" (last 24h leading into now)
-    if (startOfReport.getHours() < dayStartHour) {
-      startOfReport.setDate(startOfReport.getDate() - 1);
-    }
-  }
-
-  startOfReport.setHours(dayStartHour, 0, 0, 0);
-
-  const endOfReport = new Date(startOfReport);
-  if (dateStr) {
-    // If specific date provided, show full 24h for that day
-    endOfReport.setDate(endOfReport.getDate() + 1);
-  } else {
-    // Otherwise use current time
-    endOfReport.setTime(Date.now());
-  }
-
-  const timeperiod =
-    `${startOfReport.toISOString()}/${endOfReport.toISOString()}`;
-
-  return { timeperiod, startOfReport };
-}
+import { calculateTimeperiod } from "./utils/time.ts";
+import { logger } from "./utils/logger.ts";
 
 export async function runPipeline(
   config: PipelineConfig,
@@ -62,43 +34,43 @@ export async function runPipeline(
   };
 
   // Run pipeline steps
-  console.error("Fetching buckets...");
+  logger.info("Fetching buckets...");
   ctx = await fetchBuckets(ctx);
 
-  console.error("Querying events...");
+  logger.info("Querying events...");
   ctx = await queryEvents(ctx);
 
   if (ctx.events.length === 0) {
-    console.log("No activity recorded for today yet.");
+    logger.info("No activity recorded for today yet.");
     return;
   }
 
-  console.error("Filtering apps...");
+  logger.info("Filtering apps...");
   ctx = filterApps(ctx);
 
   if (ctx.events.length === 0) {
-    console.log("No non-excluded activity recorded for today yet.");
+    logger.info("No non-excluded activity recorded for today yet.");
     return;
   }
 
-  console.error("Cleaning titles...");
+  logger.info("Cleaning titles...");
   ctx = cleanTitles(ctx);
 
-  console.error("Merging events...");
+  logger.info("Merging events...");
   ctx = mergeEvents(ctx);
 
-  console.error("Filtering noise...");
+  logger.info("Filtering noise...");
   ctx = filterNoise(ctx);
 
-  console.error("Generating output...");
+  logger.info("Generating output...");
   ctx = generateOutput(ctx);
 
   // AI and Upload steps
-  console.error("Summarizing with Gemini...");
+  logger.info("Summarizing with Gemini...");
   ctx = await summarizeWithGemini(ctx);
 
-  console.error("Uploading to GitHub...");
+  logger.info("Uploading to GitHub...");
   ctx = await uploadToGitHub(ctx);
 
-  console.error("Pipeline completed successfully.");
+  logger.info("Pipeline completed successfully.");
 }
