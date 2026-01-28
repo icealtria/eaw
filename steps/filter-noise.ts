@@ -5,8 +5,12 @@
 import type { AWEvent, PipelineContext } from "../types.ts";
 import { logger } from "../utils/logger.ts";
 
+const DEFAULT_MIN_DURATION_SECONDS = 30;
+const DEFAULT_MAX_TITLE_LENGTH = 150;
+
 export function filterNoise(ctx: PipelineContext): PipelineContext {
-  const { enabled, minDurationSeconds } = ctx.config.steps.filterNoise;
+  const { enabled, minDurationSeconds = DEFAULT_MIN_DURATION_SECONDS } =
+    ctx.config.steps.filterNoise;
 
   if (!enabled) {
     return ctx;
@@ -20,24 +24,28 @@ export function filterNoise(ctx: PipelineContext): PipelineContext {
     const last = filtered[filtered.length - 1];
 
     if (event.duration < minDurationSeconds) {
-      // Short event - absorb into previous event
       if (last) {
-        last.duration += event.duration;
+        const mergedEvent: AWEvent = {
+          ...last,
+          duration: last.duration + event.duration,
+        };
+        filtered[filtered.length - 1] = mergedEvent;
       } else {
-        // First event, keep it even if short
         filtered.push({ ...event, data: { ...event.data } });
       }
     } else {
-      // Long enough event
-      // Check if we're returning to the same app after absorbed noise
       if (last && last.data.app === event.data.app) {
-        last.duration += event.duration;
-        if (
-          !last.data.title.includes(event.data.title) &&
-          last.data.title.length < 150
-        ) {
-          last.data.title += ` | ${event.data.title}`;
-        }
+        const shouldMergeTitle = !last.data.title.includes(event.data.title) &&
+          last.data.title.length < DEFAULT_MAX_TITLE_LENGTH;
+        const newTitle = shouldMergeTitle
+          ? `${last.data.title} | ${event.data.title}`
+          : last.data.title;
+        const mergedEvent: AWEvent = {
+          ...last,
+          duration: last.duration + event.duration,
+          data: { ...last.data, title: newTitle },
+        };
+        filtered[filtered.length - 1] = mergedEvent;
       } else {
         filtered.push({ ...event, data: { ...event.data } });
       }

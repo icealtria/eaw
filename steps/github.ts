@@ -8,6 +8,118 @@ import { resolveSecret } from "../secrets.ts";
 import type { PipelineContext } from "../types.ts";
 import { logger } from "../utils/logger.ts";
 
+const GITHUB_REQUEST_TIMEOUT_MS = 30000;
+const DEFAULT_BASE_BRANCH = "main";
+
+interface GitHubUploadParams {
+  octokit: Octokit;
+  owner: string;
+  repo: string;
+  fullPath: string;
+  content: string;
+  dateStr: string;
+  branch?: string;
+}
+
+async function ensureBranchExists(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  branch: string,
+  base: string,
+): Promise<void> {
+  logger.info(`Checking if branch ${branch} exists...`);
+  try {
+    await octokit.rest.repos.getBranch({ owner, repo, branch });
+  } catch {
+    logger.info(`Branch ${branch} not found, creating from ${base}...`);
+    const { data: ref } = await octokit.rest.git.getRef({
+      owner,
+      repo,
+      ref: `heads/${base}`,
+    });
+    await octokit.rest.git.createRef({
+      owner,
+      repo,
+      ref: `refs/heads/${branch}`,
+      sha: ref.object.sha,
+    });
+    logger.info(`Branch ${branch} created.`);
+  }
+}
+
+async function getFileSha(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  path: string,
+  branch?: string,
+): Promise<string | undefined> {
+  try {
+    logger.info(`Checking for existing file: ${path}...`);
+    const { data } = await octokit.rest.repos.getContent({
+      owner,
+      repo,
+      path,
+      ref: branch,
+    });
+    return !Array.isArray(data) ? data.sha : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function uploadFile(params: GitHubUploadParams): Promise<void> {
+  const { octokit, owner, repo, fullPath, content, dateStr, branch } = params;
+  const sha = await getFileSha(octokit, owner, repo, fullPath, branch);
+
+  logger.info(`Creating or updating file contents...`);
+  await octokit.rest.repos.createOrUpdateFileContents({
+    owner,
+    repo,
+    path: fullPath,
+    message: `chore: add activity report for ${dateStr}`,
+    content: btoa(unescape(encodeURIComponent(content))),
+    sha,
+    branch,
+  });
+
+  logger.info(`Successfully uploaded report to GitHub.`);
+}
+
+async function createPullRequestIfNeeded(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  branch: string,
+  base: string,
+  dateStr: string,
+): Promise<void> {
+  logger.info(`Checking for existing Pull Request for ${branch}...`);
+  const { data: prs } = await octokit.rest.pulls.list({
+    owner,
+    repo,
+    head: `${owner}:${branch}`,
+    base: base,
+    state: "open",
+  });
+
+  if (prs.length === 0) {
+    logger.info(`Creating Pull Request...`);
+    await octokit.rest.pulls.create({
+      owner,
+      repo,
+      title: `Activity Report: ${dateStr}`,
+      head: branch,
+      base: base,
+      body: `Auto-generated activity report for ${dateStr}`,
+    });
+    logger.info(`Pull Request created for branch ${branch}.`);
+  } else {
+    logger.info(`Pull Request already exists.`);
+  }
+}
+
 export async function uploadToGitHub(
   ctx: PipelineContext,
 ): Promise<PipelineContext> {
@@ -33,15 +145,15 @@ export async function uploadToGitHub(
   const octokit = new Octokit({
     auth: token,
     request: {
-      timeout: 30000,
+      timeout: GITHUB_REQUEST_TIMEOUT_MS,
     },
   });
+
   const dateStr = format(ctx.startOfReport, "yyyy-MM-dd");
   const fileName = `${dateStr}.md`;
   const fullPath = path ? `${path}/${fileName}` : fileName;
-
-  // Support {date} placeholder in branch name
   const resolvedBranch = branch ? branch.replace("{date}", dateStr) : undefined;
+  const baseBranch = base || DEFAULT_BASE_BRANCH;
 
   logger.info(
     `Uploading report to GitHub: ${owner}/${repo}/${fullPath} (branch: ${
@@ -50,93 +162,35 @@ export async function uploadToGitHub(
   );
 
   try {
-    // Ensure branch exists if specified
-    if (resolvedBranch && resolvedBranch !== base) {
-      try {
-        logger.info(`Checking if branch ${resolvedBranch} exists...`);
-        await octokit.rest.repos.getBranch({
-          owner,
-          repo,
-          branch: resolvedBranch,
-        });
-      } catch {
-        logger.info(
-          `Branch ${resolvedBranch} not found, creating from ${
-            base || "main"
-          }...`,
-        );
-        const { data: ref } = await octokit.rest.git.getRef({
-          owner,
-          repo,
-          ref: `heads/${base || "main"}`,
-        });
-        await octokit.rest.git.createRef({
-          owner,
-          repo,
-          ref: `refs/heads/${resolvedBranch}`,
-          sha: ref.object.sha,
-        });
-        logger.info(`Branch ${resolvedBranch} created.`);
-      }
-    }
-
-    // Try to get existing file to get its SHA (for update)
-    let sha: string | undefined;
-    try {
-      logger.info(`Checking for existing file: ${fullPath}...`);
-      const { data } = await octokit.rest.repos.getContent({
+    if (resolvedBranch && resolvedBranch !== baseBranch) {
+      await ensureBranchExists(
+        octokit,
         owner,
         repo,
-        path: fullPath,
-        ref: resolvedBranch || undefined,
-      });
-      if (!Array.isArray(data)) {
-        sha = data.sha;
-      }
-    } catch (_e) {
-      // File doesn't exist yet, which is fine
+        resolvedBranch,
+        baseBranch,
+      );
     }
 
-    logger.info(`Creating or updating file contents...`);
-    await octokit.rest.repos.createOrUpdateFileContents({
+    await uploadFile({
+      octokit,
       owner,
       repo,
-      path: fullPath,
-      message: `chore: add activity report for ${dateStr}`,
-      content: btoa(unescape(encodeURIComponent(content))), // Handle UTF-8
-      sha,
+      fullPath,
+      content,
+      dateStr,
       branch: resolvedBranch || undefined,
     });
 
-    logger.info(`Successfully uploaded report to GitHub.`);
-
-    // Create PR if requested
-    if (createPR && resolvedBranch && base && resolvedBranch !== base) {
-      logger.info(
-        `Checking for existing Pull Request for ${resolvedBranch}...`,
-      );
-      const { data: prs } = await octokit.rest.pulls.list({
+    if (createPR && resolvedBranch && resolvedBranch !== baseBranch) {
+      await createPullRequestIfNeeded(
+        octokit,
         owner,
         repo,
-        head: `${owner}:${resolvedBranch}`,
-        base: base,
-        state: "open",
-      });
-
-      if (prs.length === 0) {
-        logger.info(`Creating Pull Request...`);
-        await octokit.rest.pulls.create({
-          owner,
-          repo,
-          title: `Activity Report: ${dateStr}`,
-          head: resolvedBranch,
-          base: base,
-          body: `Auto-generated activity report for ${dateStr}`,
-        });
-        logger.info(`Pull Request created for branch ${resolvedBranch}.`);
-      } else {
-        logger.info(`Pull Request already exists.`);
-      }
+        resolvedBranch,
+        baseBranch,
+        dateStr,
+      );
     }
   } catch (e) {
     logger.error(`Failed to upload to GitHub: ${e}`);

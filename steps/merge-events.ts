@@ -5,8 +5,11 @@
 import type { AWEvent, PipelineContext } from "../types.ts";
 import { logger } from "../utils/logger.ts";
 
+const DEFAULT_MAX_TITLE_LENGTH = 150;
+
 export function mergeEvents(ctx: PipelineContext): PipelineContext {
-  const { enabled, maxTitleLength } = ctx.config.steps.mergeEvents;
+  const { enabled, maxTitleLength = DEFAULT_MAX_TITLE_LENGTH } =
+    ctx.config.steps.mergeEvents;
 
   if (!enabled) {
     return ctx;
@@ -20,18 +23,18 @@ export function mergeEvents(ctx: PipelineContext): PipelineContext {
     const last = merged[merged.length - 1];
 
     if (last && last.data.app === event.data.app) {
-      // Merge with previous event
-      last.duration += event.duration;
-
-      // Append title if not duplicate and within length limit
-      if (
-        !last.data.title.includes(event.data.title) &&
-        last.data.title.length < maxTitleLength
-      ) {
-        last.data.title += ` | ${event.data.title}`;
-      }
+      const shouldMergeTitle = !last.data.title.includes(event.data.title) &&
+        last.data.title.length < maxTitleLength;
+      const newTitle = shouldMergeTitle
+        ? `${last.data.title} | ${event.data.title}`
+        : last.data.title;
+      const mergedEvent: AWEvent = {
+        ...last,
+        duration: last.duration + event.duration,
+        data: { ...last.data, title: newTitle },
+      };
+      merged[merged.length - 1] = mergedEvent;
     } else {
-      // Start new event
       merged.push({
         ...event,
         data: { ...event.data },

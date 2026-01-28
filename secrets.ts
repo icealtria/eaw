@@ -2,17 +2,51 @@
  * Secret resolver to fetch sensitive tokens from various sources
  */
 
+const COMMAND_TIMEOUT_MS = 10000;
+const ALLOWED_PATH_PREFIXES = ["/", "./", "~"];
+
+function isValidFilePath(input: string): boolean {
+  return ALLOWED_PATH_PREFIXES.some((prefix) => input.startsWith(prefix));
+}
+
+function isValidCommand(input: string): boolean {
+  const command = input.slice(2, -1).trim();
+  const parts = command.split(/\s+/);
+  const cmd = parts[0];
+
+  const allowedCommands = [
+    "bw",
+    "op",
+    "pass",
+    "gpg",
+    "git",
+    "aws",
+    "az",
+    "vault",
+  ];
+
+  const isAllowedCmd = allowedCommands.includes(cmd) ||
+    !/[;&|`$()]/.test(command);
+
+  return command.length > 0 && isAllowedCmd;
+}
+
 export async function resolveSecret(
   input: string,
 ): Promise<string | undefined> {
   if (!input) return undefined;
 
-  // 1. Try as environment variable (Current behavior)
   const envVal = Deno.env.get(input);
   if (envVal) return envVal;
 
-  // 2. Try as Command Substitution: $(command)
   if (input.startsWith("$(") && input.endsWith(")")) {
+    if (!isValidCommand(input)) {
+      console.error(
+        `Error resolving secret: Invalid or unsafe command: ${input}`,
+      );
+      return undefined;
+    }
+
     const command = input.slice(2, -1).trim();
     const parts = command.split(/\s+/);
     const cmd = parts[0];
@@ -30,9 +64,15 @@ export async function resolveSecret(
         setTimeout(() => {
           try {
             process.kill();
-          } catch (_) { /* ignore */ }
-          reject(new Error(`Secret command timed out after 10s: ${command}`));
-        }, 10000);
+          } catch (_) {
+            // ignore
+          }
+          reject(
+            new Error(
+              `Secret command timed out after ${COMMAND_TIMEOUT_MS}ms: ${command}`,
+            ),
+          );
+        }, COMMAND_TIMEOUT_MS);
       });
 
       const result = await Promise.race([
@@ -50,13 +90,12 @@ export async function resolveSecret(
     }
   }
 
-  // 3. Try as local file path
-  if (input.startsWith("/") || input.startsWith("./")) {
+  if (isValidFilePath(input)) {
     try {
       const content = await Deno.readTextFile(input);
       return content.trim();
     } catch {
-      // Not a file, ignore
+      return undefined;
     }
   }
 
