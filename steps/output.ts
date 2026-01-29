@@ -157,7 +157,5 @@ export function generateOutput(ctx: PipelineContext): PipelineContext {
   const formatter = getFormatter(outputFormat);
   const output = formatter.format(ctx);
 
-  console.log(output);
-
   return { ...ctx, outputContent: output };
 }

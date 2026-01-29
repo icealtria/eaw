@@ -58,5 +58,14 @@ export async function runPipeline(
   ctx = await summarizeWithGemini(ctx);
   ctx = await uploadToGitHub(ctx);
 
+  // Final Output to stdout
+  if (ctx.aiContent) {
+    console.log(ctx.aiContent);
+    console.log("\n---");
+  }
+  if (ctx.outputContent) {
+    console.log(ctx.outputContent);
+  }
+
   logger.info("Pipeline completed successfully.");
 }
