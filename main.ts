@@ -5,6 +5,7 @@
  *   deno run -A main.ts              # Use default config
  *   deno run -A main.ts -c dev       # Use configs/dev.yaml
  *   deno run -A main.ts -c custom.yaml  # Use custom.yaml
+ *   deno run -A main.ts -h           # Show help
  */
 
 import { parseArgs } from "@std/cli/parse-args";
@@ -16,8 +17,22 @@ async function main() {
   await setupLogger();
   const args = parseArgs(Deno.args, {
     string: ["c", "config", "d", "date"],
-    alias: { c: "config", d: "date" },
+    boolean: ["h", "help"],
+    alias: { c: "config", d: "date", h: "help" },
   });
+
+  if (args.help) {
+    console.log(`
+Usage:
+  deno run -A main.ts [options]
+
+Options:
+  -c, --config <path>   Use specific config file/name (e.g., dev, custom.yaml)
+  -d, --date <date>     Date for the report (YYYY-MM-DD), defaults to today
+  -h, --help            Show this help message
+    `);
+    Deno.exit(0);
+  }
 
   const configPath = args.config;
   const dateStr = args.date;
