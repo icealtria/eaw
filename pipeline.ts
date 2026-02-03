@@ -10,8 +10,6 @@ import { cleanTitles } from "./steps/clean-titles.ts";
 import { mergeEvents } from "./steps/merge-events.ts";
 import { filterNoise } from "./steps/filter-noise.ts";
 import { generateOutput } from "./steps/output.ts";
-import { summarizeWithGemini } from "./steps/gemini.ts";
-import { uploadToGitHub } from "./steps/github.ts";
 import { calculateTimeperiod } from "./utils/time.ts";
 import { logger } from "./utils/logger.ts";
 
@@ -54,15 +52,6 @@ export async function runPipeline(
   ctx = filterNoise(ctx);
   ctx = generateOutput(ctx);
 
-  // AI and Upload steps
-  ctx = await summarizeWithGemini(ctx);
-  ctx = await uploadToGitHub(ctx);
-
-  // Final Output to stdout
-  if (ctx.aiContent) {
-    console.log(ctx.aiContent);
-    console.log("\n---");
-  }
   if (ctx.outputContent) {
     console.log(ctx.outputContent);
   }

@@ -53,23 +53,6 @@ const DEFAULT_CONFIG: PipelineConfig = {
       showSummary: true,
       showTimeline: true,
     },
-    gemini: {
-      enabled: false,
-      model: "gemini-2.0-flash-exp",
-      systemPrompt:
-        "You are an assistant that summarizes daily activity logs. Please provide a concise summary of the highlights, categorized by project or activity type. Keep it professional and insightful.",
-      apiKeyEnv: "GEMINI_API_KEY",
-    },
-    github: {
-      enabled: false,
-      owner: "",
-      repo: "",
-      path: "reports",
-      tokenEnv: "GITHUB_TOKEN",
-      branch: "",
-      base: "main",
-      createPR: false,
-    },
   },
 };
 

@@ -60,8 +60,9 @@ class MarkdownFormatter implements OutputFormatter {
     const dayOfWeek = ctx.startOfReport.toLocaleDateString("en-US", {
       weekday: "long",
     });
-    let output = `# Activity Report (${format(ctx.startOfReport, "yyyy-MM-dd")
-      }) ${dayOfWeek}\n\n`;
+    let output = `# Activity Report (${
+      format(ctx.startOfReport, "yyyy-MM-dd")
+    }) ${dayOfWeek}\n\n`;
 
     if (showSummary) {
       const appSummary = calculateAppSummary(events);
@@ -115,8 +116,9 @@ class PlainFormatter implements OutputFormatter {
     const dayOfWeek = ctx.startOfReport.toLocaleDateString("en-US", {
       weekday: "long",
     });
-    let output = `Activity Report - ${format(ctx.startOfReport, "yyyy-MM-dd")
-      } ${dayOfWeek}\n\n`;
+    let output = `Activity Report - ${
+      format(ctx.startOfReport, "yyyy-MM-dd")
+    } ${dayOfWeek}\n\n`;
 
     if (showSummary) {
       const appSummary = calculateAppSummary(events);

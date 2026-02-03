@@ -67,24 +67,6 @@ export interface PipelineConfig {
       showSummary: boolean;
       showTimeline: boolean;
     };
-
-    gemini: {
-      enabled: boolean;
-      model: string;
-      systemPrompt: string;
-      apiKeyEnv: string;
-    };
-
-    github: {
-      enabled: boolean;
-      owner: string;
-      repo: string;
-      path: string;
-      tokenEnv: string;
-      branch?: string;
-      base?: string;
-      createPR?: boolean;
-    };
   };
 }
 
