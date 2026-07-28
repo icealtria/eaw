@@ -11,9 +11,16 @@ interface BucketsResponse {
 }
 
 async function getBuckets(awBaseUrl: string): Promise<BucketsResponse> {
-  const response = await fetch(`${awBaseUrl}/buckets`);
-  if (!response.ok) throw new Error("Failed to fetch buckets");
-  return await response.json();
+  try {
+    const response = await fetch(`${awBaseUrl}/buckets`);
+    if (!response.ok) throw new Error("Failed to fetch buckets");
+    return await response.json();
+  } catch (err) {
+    logger.error(
+      `Failed to connect to ActivityWatch at ${awBaseUrl}. Is ActivityWatch running?`,
+    );
+    throw err;
+  }
 }
 
 export async function fetchBuckets(
