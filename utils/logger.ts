@@ -2,7 +2,7 @@
  * Custom logger implementation replacing @std/log.
  * Features:
  * - Color support in terminals.
- * - Suppresses INFO level when stdout is redirected (Deno.stdout.isTerminal() is false).
+ * - Suppresses INFO level when stdout is redirected (process.stdout.isTTY is falsey).
  * - All logs go to stderr to avoid interference with stdout output.
  */
 
@@ -10,11 +10,7 @@ class Logger {
   private isTerminal: boolean;
 
   constructor() {
-    try {
-      this.isTerminal = Deno.stdout.isTerminal();
-    } catch {
-      this.isTerminal = false;
-    }
+    this.isTerminal = process.stdout.isTTY ?? false;
   }
 
   private format(level: string, msg: string, colorCode: string): string {

@@ -2,7 +2,9 @@
  * Configuration loader and defaults
  */
 
-import { parse as parseYaml } from "@std/yaml";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { parse as parseYaml } from "yaml";
 import type { PipelineConfig } from "./types.ts";
 import { logger } from "./utils/logger.ts";
 
@@ -78,8 +80,8 @@ function deepMerge(
   return result;
 }
 
-async function findConfigFile(configPath: string): Promise<string | null> {
-  const homeDir = Deno.env.get("HOME") || Deno.env.get("USERPROFILE") || "";
+function findConfigFile(configPath: string): string | null {
+  const homeDir = process.env.HOME || process.env.USERPROFILE || "";
   const globalConfigDir = `${homeDir}/.config/eaw`;
 
   // Determine filename
@@ -94,12 +96,7 @@ async function findConfigFile(configPath: string): Promise<string | null> {
   ];
 
   for (const path of searchPaths) {
-    try {
-      await Deno.stat(path);
-      return path;
-    } catch {
-      continue;
-    }
+    if (existsSync(path)) return path;
   }
   return null;
 }
@@ -121,13 +118,13 @@ function loadConfigFromPath(
 }
 
 export async function loadConfig(configPath?: string): Promise<PipelineConfig> {
-  const homeDir = Deno.env.get("HOME") || Deno.env.get("USERPROFILE") || "";
+  const homeDir = process.env.HOME || process.env.USERPROFILE || "";
   const globalDefault = `${homeDir}/.config/eaw/default.yaml`;
 
   if (configPath) {
-    const fullPath = await findConfigFile(configPath);
+    const fullPath = findConfigFile(configPath);
     if (fullPath) {
-      const content = await Deno.readTextFile(fullPath);
+      const content = await readFile(fullPath, "utf-8");
       logger.info(`Using config: ${fullPath}`);
       return loadConfigFromPath(content, fullPath);
     }
@@ -135,7 +132,7 @@ export async function loadConfig(configPath?: string): Promise<PipelineConfig> {
   }
 
   try {
-    const content = await Deno.readTextFile(globalDefault);
+    const content = await readFile(globalDefault, "utf-8");
     logger.info(`Using config: ${globalDefault}`);
     return loadConfigFromPath(content, globalDefault);
   } catch {

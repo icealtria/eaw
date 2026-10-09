@@ -1,0 +1,19 @@
+{
+  "name": "eaw",
+  "module": "main.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch main.ts",
+    "start": "bun run main.ts",
+    "bundle": "bun build --compile --outfile eaw ./main.ts",
+    "install": "bun run bundle && mkdir -p ~/.local/bin && cp eaw ~/.local/bin/eaw",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.1",
+    "typescript": "^5.9.2"
+  }
+}

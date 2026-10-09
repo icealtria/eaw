@@ -1,6 +1,6 @@
 .DS_Store
 today
-eaw.js
+eaw
 
 # Added by cargo
 
@@ -12,3 +12,5 @@ eaw.js
 # already existing elements were commented out
 
 #/target
+.*bun-build
+node_modules

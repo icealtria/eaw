@@ -22,9 +22,9 @@ multiple output formats.
 git clone <repo-url>
 cd eaw
 
-# Install globally using Deno
-deno task bundle
-deno task install
+# Install globally using Bun
+bun install
+bun run install
 
 # Create global configuration directory (optional)
 mkdir -p ~/.config/eaw
@@ -180,13 +180,13 @@ Detailed Timeline
 
 ```bash
 # Run locally
-deno task start
+bun run start
 
 # Run with a custom profile
-deno run -A main.ts -c dev
+bun run main.ts -c dev
 
 # Type check
-deno check main.ts
+bun run check
 ```
 
 ## Project Structure

@@ -2,6 +2,8 @@
  * Secret resolver to fetch sensitive tokens from various sources
  */
 
+import { readFile } from "node:fs/promises";
+
 const COMMAND_TIMEOUT_MS = 10000;
 const ALLOWED_PATH_PREFIXES = ["/", "./", "~"];
 
@@ -36,7 +38,7 @@ export async function resolveSecret(
 ): Promise<string | undefined> {
   if (!input) return undefined;
 
-  const envVal = Deno.env.get(input);
+  const envVal = process.env[input];
   if (envVal) return envVal;
 
   if (input.startsWith("$(") && input.endsWith(")")) {
@@ -53,35 +55,17 @@ export async function resolveSecret(
     const args = parts.slice(1);
 
     try {
-      const commandObj = new Deno.Command(cmd, {
-        args: args,
-        stdout: "piped",
-        stderr: "null",
+      const proc = Bun.spawn({
+        cmd: [cmd, ...args],
+        stdout: "pipe",
+        stderr: "ignore",
       });
+      const timeout = setTimeout(() => proc.kill(), COMMAND_TIMEOUT_MS);
+      const stdout = await new Response(proc.stdout).text();
+      clearTimeout(timeout);
 
-      const process = commandObj.spawn();
-      const timeoutPromise = new Promise<null>((_, reject) => {
-        setTimeout(() => {
-          try {
-            process.kill();
-          } catch (_) {
-            // ignore
-          }
-          reject(
-            new Error(
-              `Secret command timed out after ${COMMAND_TIMEOUT_MS}ms: ${command}`,
-            ),
-          );
-        }, COMMAND_TIMEOUT_MS);
-      });
-
-      const result = await Promise.race([
-        process.output(),
-        timeoutPromise,
-      ]);
-
-      if (result && result.success) {
-        return new TextDecoder().decode(result.stdout).trim();
+      if ((await proc.exited) === 0) {
+        return stdout.trim();
       }
     } catch (e) {
       console.error(
@@ -92,7 +76,7 @@ export async function resolveSecret(
 
   if (isValidFilePath(input)) {
     try {
-      const content = await Deno.readTextFile(input);
+      const content = await readFile(input, "utf-8");
       return content.trim();
     } catch {
       return undefined;

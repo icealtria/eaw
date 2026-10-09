@@ -2,12 +2,23 @@
  * Step 7: Generate output in configured format
  */
 
-import { format } from "@std/datetime";
 import type { PipelineContext } from "../types.ts";
 import { logger } from "../utils/logger.ts";
 
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_MINUTE = 60;
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function formatDate(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function formatTime(d: Date): string {
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
 
 type AWEvent = {
   timestamp: string;
@@ -61,7 +72,7 @@ class MarkdownFormatter implements OutputFormatter {
       weekday: "long",
     });
     let output = `# Activity Report (${
-      format(ctx.startOfReport, "yyyy-MM-dd")
+      formatDate(ctx.startOfReport)
     }) ${dayOfWeek}\n\n`;
 
     if (showSummary) {
@@ -76,7 +87,7 @@ class MarkdownFormatter implements OutputFormatter {
     if (showTimeline) {
       output += `\n## Detailed Timeline\n\n`;
       for (const event of events) {
-        const time = format(new Date(event.timestamp), "HH:mm");
+        const time = formatTime(new Date(event.timestamp));
         const durationStr = formatDuration(event.duration);
         output +=
           `- [${time}] **${event.data.app}** (${durationStr}): ${event.data.title}\n`;
@@ -94,10 +105,10 @@ class JsonFormatter implements OutputFormatter {
 
     return JSON.stringify(
       {
-        date: format(ctx.startOfReport, "yyyy-MM-dd"),
+        date: formatDate(ctx.startOfReport),
         summary: appSummary,
         timeline: events.map((e) => ({
-          time: format(new Date(e.timestamp), "HH:mm"),
+          time: formatTime(new Date(e.timestamp)),
           app: e.data.app,
           duration: e.duration,
           title: e.data.title,
@@ -117,7 +128,7 @@ class PlainFormatter implements OutputFormatter {
       weekday: "long",
     });
     let output = `Activity Report - ${
-      format(ctx.startOfReport, "yyyy-MM-dd")
+      formatDate(ctx.startOfReport)
     } ${dayOfWeek}\n\n`;
 
     if (showSummary) {
@@ -133,7 +144,7 @@ class PlainFormatter implements OutputFormatter {
     if (showTimeline) {
       output += `Detailed Timeline\n\n`;
       for (const event of events) {
-        const time = format(new Date(event.timestamp), "HH:mm");
+        const time = formatTime(new Date(event.timestamp));
         const durationStr = formatDuration(event.duration);
         output +=
           `${time} | ${event.data.app} (${durationStr}) | ${event.data.title}\n`;
